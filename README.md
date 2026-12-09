@@ -1,78 +1,133 @@
-# TV Playlist — Android / Android TV
+# ZINK ELEKTRONIK 1.0.2
 
+Aplikasi Android TV / Google TV untuk memutar playlist M3U dan M3U8 dari sumber yang Anda miliki atau berhak gunakan.
 
-## 0. Branding yang sudah ditambahkan
+## Baru: Remote Config & failover 1.0.2
 
-Saya telah menambahkan dua gambar yang Anda kirim ke dalam source code:
+- Ubah API utama atau tambah API/M3U secara terpusat melalui `config/servers.json` tanpa rebuild APK setelah pemasangan awal.
+- ARTv aktif secara default; dua contoh server lain dinonaktifkan hingga URL sah dimasukkan.
+- Prioritas server, penonaktifan, failover katalog/playlist, cache konfigurasi persisten dan fallback bawaan APK.
+- GitHub Actions otomatis menyesuaikan URL Remote Config dengan repository public pada branch `main`. Untuk repo private, gunakan file konfigurasi public terpisah dan repository variable `ZINK_REMOTE_CONFIG_URL`.
+- Workflow validasi JSON terpisah; build tidak dipicu oleh perubahan yang hanya menyentuh `config/servers.json`.
+- Buka [PANDUAN-SERVER.md](PANDUAN-SERVER.md) untuk panduan langkah demi langkah, format API, cara build lokal, dan batasan.
 
-- `app/src/main/res/drawable-nodpi/app_logo.png` → dipakai sebagai ikon/logo aplikasi.
-- `app/src/main/res/drawable-nodpi/tv_banner.png` → dipakai sebagai banner launcher Android TV.
-- `app/src/main/res/drawable-nodpi/welcome_banner.png` dan `welcome_logo.png` → dipakai di halaman masuk / splash / welcome screen.
+## Fitur awal
 
-Aplikasi sekarang dibuka lewat `SplashActivity`, lalu pengguna menekan tombol **Masuk ke Aplikasi** untuk masuk ke daftar channel.
+- Identitas aplikasi baru: **ZINK ELEKTRONIK**
+- Logo launcher dan banner Android TV baru.
+- Kotlin + Jetpack Compose.
+- Media3 / ExoPlayer dengan dukungan HLS dan DASH non-DRM.
+- Katalog playlist utama diarahkan ke endpoint katalog yang ditemukan pada APK referensi.
+- Tambah beberapa server M3U/M3U8 langsung dari menu **SERVER**.
+- Pencarian channel, kategori, dan favorit.
+- Mendukung metadata `tvg-logo`, `tvg-id`, dan `group-title`.
+- Mendukung header standar `User-Agent`, `Referer`, dan `Origin` dari playlist.
+- Tidak menyalin endpoint heartbeat, installation ID, sistem update, kode proprietary, atau aset branding APK asal.
 
-Aplikasi Java native, Media3 ExoPlayer, daftar channel lokal, pencarian, filter kategori, pemilih playlist, dan navigasi tombol remote/D-pad. APK debug universal (tanpa ABI split), Android 6.0/API 23 ke atas. Internet diperlukan untuk menonton.
+## Catatan integrasi katalog utama
 
-## 1. Build APK lewat GitHub (tanpa Android Studio)
+Endpoint katalog yang ditemukan pada APK referensi:
 
-1. Ekstrak ZIP. Buka https://github.com/new, buat repository `TVPlaylist` dengan **Private**, tanpa README, .gitignore atau license tambahan. Playlist dapat memuat URL privat/token; periksa hak distribusi dan URL sebelum mengunggah. Jangan jadikan repo publik tanpa pemeriksaan.
-2. Buka terminal di folder `TVPlaylist` yang berisi `settings.gradle` dan `.github`. Pastikan Git terpasang. Jalankan perintah berikut; ganti USERNAME dengan akun GitHub Anda.
+```text
+https://artv.mannafstore.com/api/v1/android/playlists
+```
+
+Aplikasi ini hanya mencoba membaca katalog playlist dari endpoint tersebut. Akses endpoint dan penggunaan playlist/siaran tetap harus mendapat izin dari pemilik layanan dan pemegang hak siar.
+
+Respons endpoint tidak dapat diverifikasi pada saat proyek disiapkan. Adapter JSON menerima array langsung atau array di dalam salah satu properti umum: `online_playlists`, `playlists`, `sources`, `items`, atau `data`. Setiap item diharapkan memiliki nama (`name`, `title`, `label`, atau variasinya) dan URL (`url`, `source_url`, `playlist_url`, `m3u_url`, atau variasinya).
+
+Jika struktur API sebenarnya berbeda, sesuaikan `CatalogRepository.kt` berdasarkan contoh JSON resmi dari pemilik API. Jangan menambahkan API key atau kredensial milik aplikasi lain tanpa izin.
+
+## Menambah server siaran lain
+
+1. Jalankan aplikasi.
+2. Buka tab **SERVER**.
+3. Pilih **Tambah server**.
+4. Isi nama server dan URL HTTPS playlist M3U/M3U8.
+5. Pilih server yang ingin digunakan.
+
+Playlist dan URL stream harus menggunakan HTTPS serta sah untuk digunakan. Pemutar tidak mengimpor `license_key`, `license_type`, atau instruksi DRM dari playlist. Stream yang membutuhkan DRM tidak akan diputar oleh versi awal ini.
+
+## Build lokal
+
+Persyaratan:
+- Android Studio yang mendukung Android Gradle Plugin 8.7.3.
+- JDK 17.
+- Android SDK Platform 35.
+- Gradle 8.9.
+
+Langkah:
+1. Buka folder proyek ini di Android Studio.
+2. Pastikan SDK Platform 35 terpasang.
+3. Sync Gradle.
+4. Jalankan konfigurasi `app` pada perangkat Android TV, Google TV, atau emulator.
+
+Atau dari terminal setelah Gradle dan Android SDK tersedia:
+
+```bash
+gradle assembleDebug
+```
+
+APK debug akan dibuat di:
+
+```text
+app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Build otomatis GitHub Actions
+
+Workflow di `.github/workflows/android.yml` membangun APK debug dan mengunggahnya sebagai artifact setiap kali workflow dijalankan.
+
+## Push ke GitHub
 
 ```bash
 git init
 git add .
-git commit -m "Initial TV Playlist Android app"
+git commit -m "Initial Zink Elektronik Android TV app"
 git branch -M main
-git remote add origin https://github.com/USERNAME/TVPlaylist.git
+git remote add origin https://github.com/USERNAME/zink-elektronik.git
 git push -u origin main
 ```
 
-Jika Git meminta identitas, jalankan `git config user.name "Nama Anda"` dan `git config user.email "email Anda"`, lalu ulangi commit. Login GitHub melalui Git Credential Manager atau token akses yang sesuai (bukan password akun). Jangan simpan token di repo.
+Ganti `USERNAME` dan URL repository dengan repository GitHub Anda.
 
-Alternatif tanpa terminal: di repo kosong pilih **uploading an existing file**, unggah isi folder proyek termasuk `.github/workflows/build-apk.yml`. Jika browser tidak mengunggah folder tersembunyi, buat file workflow lewat Add file > Create new file dengan nama `.github/workflows/build-apk.yml`, salin isinya dari paket, lalu commit.
+## Struktur proyek
 
-3. Buka tab **Actions** > **Build Android APK**. Workflow berjalan setelah push ke `main`. Jika Actions belum aktif, aktifkan dahulu di Settings > Actions > General sesuai izin akun. Build manual: pilih workflow > Run workflow > main > Run workflow.
-4. Buka run terbaru. Jika sukses (centang hijau), pada bagian **Artifacts** unduh `TV-Playlist-APK` (ZIP). Ekstrak ZIP tersebut untuk mendapatkan `app-debug.apk`.
-5. Salin APK ke HP atau Android TV, izinkan pemasangan aplikasi dari sumber tersebut, lalu instal. Alternatif via ADB setelah USB/network debugging diaktifkan: `adb install -r app-debug.apk`.
-
-APK debug ditandatangani otomatis dengan debug key; cocok untuk pengujian, bukan publikasi Play Store. Build di runner berbeda bisa memakai kunci berbeda sehingga update mungkin memerlukan uninstall versi sebelumnya. Uninstall menghapus data aplikasi. Untuk distribusi resmi gunakan release signing yang konsisten dan simpan keystore secara aman.
-
-## 2. Build lokal (opsional)
-
-Gunakan JDK 17, Gradle 8.9, Android SDK Platform 35 dan Build Tools 35.0.0. Atur ANDROID_HOME atau buat `local.properties` berisi `sdk.dir` sesuai komputer. Dari root proyek:
-
-```bash
-gradle :app:assembleDebug
+```text
+app/
+  src/main/
+    java/id/zink/elektronik/tv/
+      MainActivity.kt
+      data/
+        AppConfig.kt
+        CatalogRepository.kt
+        M3uParser.kt
+        PlaylistRepository.kt
+        SourceStore.kt
+      model/
+        Channel.kt
+    res/
+      drawable/
+      mipmap-anydpi-v26/
+      values/
+.github/workflows/
 ```
 
-APK berada di `app/build/outputs/apk/debug/app-debug.apk`. Paket tidak menyertakan Gradle wrapper binary atau SDK; workflow memasang Gradle secara otomatis. Android Studio dapat membuka root project dan menggunakan instalasi Gradle 8.9.
+## Audit ringkas APK referensi
 
-## 3. Playlist dan keterbatasan
+- Package lama: `com.arif.aplikasitv`
+- Implementasi UI terdeteksi: Kotlin dan Jetpack Compose.
+- Manifest: min SDK 23, target SDK 37.
+- Aset berisi beberapa playlist M3U dan backup playlist.
+- String aplikasi memuat endpoint katalog playlist, heartbeat, dan app update. Hanya URL katalog playlist yang disiapkan sebagai konfigurasi opsional pada proyek baru.
+- APK referensi juga memuat sejumlah instruksi DRM. Kunci DRM dan URL stream pihak ketiga tidak disalin ke proyek ini.
 
-Sumber: tiga file utama dari Playlist Tv.rar. Salinan BACKUP dan .bak tidak digunakan. Data dikonversi menjadi JSON pada `app/src/main/assets/`, dengan field `name`, `group`, `url`.
+## Lisensi dan hak konten
 
-| File asal | Entri EXTINF | Entri dimasukkan |
-| --- | ---: | ---: |
-| playlist1.m3u | 726 | 393 |
-| playlistdp.m3u | 221 | 4 |
-| test_playlist.m3u | 1930 | 692 |
+Kode aplikasi baru ini dibuat terpisah dari APK referensi. Hak atas endpoint katalog, logo channel, metadata, dan stream tetap berada pada pemilik masing-masing. Pastikan izin penggunaan dan distribusi sudah diperoleh sebelum merilis aplikasi.
 
-Total 1089 entri lintas tiga playlist (channel yang sama dapat muncul di beberapa playlist). Filter konservatif: melewati entri yang mengandung konfigurasi lisensi/DRM, header khusus EXTHTTP/stream_headers/cookie/extra-headers, URL dengan pipe, URL kosong/tidak valid secara dasar, serta duplikat identik dalam satu playlist. Header VLC biasa tidak diterapkan. Ini tidak menjamin stream yang tersisa bebas DRM atau dapat diputar. HLS, DASH, dan format progresif yang didukung Media3 dapat diputar jika server mengizinkan. Tidak ada mekanisme bypass DRM atau autentikasi. URL HTTP diizinkan untuk kompatibilitas dengan sumber tetapi tidak terenkripsi. Gunakan hanya siaran yang Anda berhak akses. Jangan membagikan APK berisi URL rahasia karena asset dapat diekstrak.
+## Pembaruan 1.0.1
 
-Untuk mengubah playlist, edit JSON terkait (UTF-8) menggunakan format berikut, isi URL dengan stream resmi yang Anda miliki izin untuk akses:
+Pemilik proyek menyatakan memiliki izin penggunaan API katalog ARTv. Endpoint utama tetap sama. Pemeriksaan statis APK menemukan field `success`, `data`, `is_active`, `name`, `server_slot`, `server_number`, `id`, dan `source_url`; adapter kini memperhitungkan status aktif, penolakan API, dan identitas server. Struktur respons aktual masih perlu dikonfirmasi dengan sampel resmi. Server manual tetap tersedia jika katalog gagal dimuat; katalog terakhir dipertahankan dalam memori selama aplikasi berjalan. Workflow menjalankan unit test parser sebelum menghasilkan APK debug.
 
-```json
-[{"name":"Nama TV","group":"Nasional","url":"https://example.org/live.m3u8"}]
-```
-
-Commit dan push perubahan untuk build ulang. Nama aplikasi berada di AndroidManifest.xml, package/version di app/build.gradle. Kode utama di MainActivity.java.
-
-## 4. Troubleshooting
-
-- Build merah: buka Actions > run > langkah yang gagal dan baca log. Periksa akses jaringan, dependency, SDK, serta kuota Actions.
-- Video gagal: coba channel lain; sumber mungkin offline, token kedaluwarsa, geo-block, perlu header/DRM resmi atau format tidak kompatibel.
-- APK tidak dapat dipasang: periksa Android minimal 6, izin sideload, ruang penyimpanan, serta konflik tanda tangan aplikasi.
-
-## Status pengujian
-
-Paket source dan workflow disiapkan, data playlist dikonversi, struktur proyek diperiksa, serta logo + banner Anda sudah dipasang ke proyek. Build Android dan pemutaran streaming belum diuji di perangkat/runner karena lingkungan pembuat paket tidak memiliki Android SDK/Gradle. Tidak ada APK hasil kompilasi di dalam ZIP ini; GitHub Actions bertugas menghasilkan APK. Tidak ada jaminan semua URL aktif atau berizin.
+Uji lokal: `gradle testDebugUnitTest assembleDebug`. Tes menggunakan data sintetis, bukan respons API asli. Build dan tes Android belum dijalankan di lingkungan audit karena SDK/Gradle tidak tersedia.

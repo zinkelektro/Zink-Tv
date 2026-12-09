@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "servers": [
+    {
+      "id": "artv",
+      "name": "ARTv",
+      "type": "api",
+      "url": "https://artv.mannafstore.com/api/v1/android/playlists",
+      "enabled": true,
+      "priority": 1
+    },
+    {
+      "id": "zink",
+      "name": "ZINK Server",
+      "type": "api",
+      "url": "https://example.org/api/playlists",
+      "enabled": false,
+      "priority": 2
+    },
+    {
+      "id": "alternative",
+      "name": "Server Alternatif",
+      "type": "m3u",
+      "url": "https://example.org/playlist.m3u",
+      "enabled": false,
+      "priority": 3
+    }
+  ]
+}
